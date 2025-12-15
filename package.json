@@ -1,7 +1,7 @@
 {
   "name": "zotero-automatic-reference-extraction",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Automatically extract and import references from articles added to your Zotero library",
   "config": {
     "addonName": "Automatic Reference Extraction",
