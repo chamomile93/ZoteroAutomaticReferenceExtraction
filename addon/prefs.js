@@ -1,2 +1,2 @@
 pref("autoExtractEnabled", true);
-pref("enableOCR", false);
+pref("ocrEnabled", false);
