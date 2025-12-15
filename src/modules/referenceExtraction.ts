@@ -1,6 +1,7 @@
 import { getString } from "../utils/locale";
 import { getPref } from "../utils/prefs";
 import { OCRExtractionFactory } from "./ocrExtraction";
+import { ExportUtils } from "./exportUtils";
 
 /**
  * Reference Extraction Factory
@@ -604,7 +605,7 @@ export class ReferenceExtractionFactory {
         })
         .show();
 
-      const success = await OCRExtractionFactory.createBibTeXFile(
+      const success = await ExportUtils.createBibTeXFile(
         extractedReferences,
         outputPath,
       );
