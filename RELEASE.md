@@ -63,7 +63,7 @@ git checkout main
 git pull origin main
 
 # Create and push the v0.1.0 tag
-git tag -a v0.1.0 -m "Release version 0.1.0 - Initial release"
+git tag -a v0.1.0 -m "Initial release"
 git push origin v0.1.0
 ```
 
@@ -90,5 +90,5 @@ If the release workflow fails:
 
 1. Check the Actions tab in GitHub for error logs
 2. Ensure the build passes locally: `npm run build`
-3. Verify all required permissions are set in the workflow
-4. Check that the `GITHUB_TOKEN` has write permissions for contents, issues, and pull requests
+3. Verify all required permissions are set in the workflow file
+4. Confirm the `GITHUB_TOKEN` has the necessary write permissions (contents, issues, pull-requests)
