@@ -10,27 +10,28 @@ export class ReferenceExtractionFactory {
    * Register the notifier to listen for new items being added to the library
    */
   static registerReferenceExtractionNotifier() {
-    const callback = {
-      notify: async (
-        event: string,
-        type: string,
-        ids: Array<number | string>,
-        extraData: { [key: string]: any },
-      ) => {
-        if (!addon?.data.alive) {
-          this.unregisterNotifier(notifierID);
-          return;
-        }
-
-        // Only process when new items are added
-        if (event === "add" && type === "item") {
-          await this.handleNewItems(ids as number[]);
-        }
-      },
-    };
-
     // Register the callback in Zotero as an item observer
-    const notifierID = Zotero.Notifier.registerObserver(callback, ["item"]);
+    const notifierID = Zotero.Notifier.registerObserver(
+      {
+        notify: async (
+          event: string,
+          type: string,
+          ids: Array<number | string>,
+          extraData: { [key: string]: any },
+        ) => {
+          if (!addon?.data.alive) {
+            this.unregisterNotifier(notifierID);
+            return;
+          }
+
+          // Only process when new items are added
+          if (event === "add" && type === "item") {
+            await this.handleNewItems(ids as number[]);
+          }
+        },
+      },
+      ["item"],
+    );
 
     Zotero.Plugins.addObserver({
       shutdown: ({ id }) => {
@@ -227,7 +228,16 @@ export class ReferenceExtractionFactory {
         return [];
       }
 
-      const data = JSON.parse(response.responseText);
+      let data;
+      try {
+        data = JSON.parse(response.responseText);
+      } catch (parseError) {
+        ztoolkit.log(
+          "Failed to parse JSON response from OpenCitations:",
+          parseError,
+        );
+        return [];
+      }
 
       if (!Array.isArray(data)) {
         ztoolkit.log("Unexpected response format from OpenCitations");
@@ -293,7 +303,8 @@ export class ReferenceExtractionFactory {
         }
 
         // Add a small delay to avoid overwhelming the API
-        await Zotero.Promise.delay(500);
+        // Use a shorter delay for better performance in batch operations
+        await Zotero.Promise.delay(300);
       } catch (error) {
         ztoolkit.log(`Error importing DOI ${doi}:`, error);
       }
@@ -314,13 +325,32 @@ export class ReferenceExtractionFactory {
    * Manual extraction for selected items
    */
   static async extractReferencesManually() {
-    const selectedItems = ztoolkit.getGlobal("ZoteroPane").getSelectedItems();
+    let selectedItems;
+    try {
+      const zoteroPane = ztoolkit.getGlobal("ZoteroPane");
+      if (!zoteroPane) {
+        ztoolkit.log("ZoteroPane is not available");
+        return;
+      }
 
-    if (!selectedItems || selectedItems.length === 0) {
+      selectedItems = zoteroPane.getSelectedItems();
+
+      if (!selectedItems || selectedItems.length === 0) {
+        new ztoolkit.ProgressWindow(addon.data.config.addonName)
+          .createLine({
+            text: getString("extraction-no-selection"),
+            type: "warning",
+            progress: 100,
+          })
+          .show();
+        return;
+      }
+    } catch (error) {
+      ztoolkit.log("Error getting selected items:", error);
       new ztoolkit.ProgressWindow(addon.data.config.addonName)
         .createLine({
-          text: getString("extraction-no-selection"),
-          type: "warning",
+          text: getString("extraction-error"),
+          type: "error",
           progress: 100,
         })
         .show();
