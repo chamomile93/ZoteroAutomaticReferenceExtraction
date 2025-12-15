@@ -1,18 +1,13 @@
 import { getString } from "../utils/locale";
-import pkg from "../../package.json";
+import {
+  USER_AGENT,
+  PDF_INDEXING_MAX_ATTEMPTS,
+  PDF_INDEXING_POLL_DELAY_MS,
+  MIN_REFERENCE_LENGTH,
+} from "../utils/constants";
 
 // Type definition for Zotero Fulltext API responses
 type FulltextContent = { content: string } | null;
-
-// Configuration constants for PDF indexing
-const PDF_INDEXING_MAX_ATTEMPTS = 10;
-const PDF_INDEXING_POLL_DELAY_MS = 1000;
-
-// Configuration constants for reference parsing
-const MIN_REFERENCE_LENGTH = 20; // Minimum character length to consider a text block as a reference
-
-// User-Agent for API requests
-const USER_AGENT = `ZoteroAutomaticReferenceExtraction/${pkg.version}`;
 
 /**
  * OCR-based Reference Extraction
