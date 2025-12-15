@@ -197,7 +197,7 @@ export class OCRExtractionFactory {
       // Fallback: split on double newlines
       references = text
         .split(/\n\s*\n/)
-        .filter((ref) => ref.trim().length > MIN_REFERENCE_LENGTH);
+        .filter((ref) => ref.trim().length >= MIN_REFERENCE_LENGTH);
     }
 
     return references;
