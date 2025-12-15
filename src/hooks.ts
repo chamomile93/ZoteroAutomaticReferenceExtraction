@@ -40,8 +40,10 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
     `${addon.data.config.addonRef}-mainWindow.ftl`,
   );
 
-  // Register manual reference extraction menu item
+  // Register menu items
   registerManualExtractionMenuItem();
+  registerBibTeXExportMenuItem();
+  registerMetadataFetchMenuItem();
 }
 
 async function onMainWindowUnload(win: Window): Promise<void> {
@@ -102,6 +104,40 @@ function registerManualExtractionMenuItem() {
     label: getString("menuitem-extract-references"),
     commandListener: (ev) => {
       ReferenceExtractionFactory.extractReferencesManually();
+    },
+    icon: menuIcon,
+  });
+}
+
+/**
+ * Register menu item for BibTeX export
+ */
+function registerBibTeXExportMenuItem() {
+  const menuIcon = `chrome://${addon.data.config.addonRef}/content/icons/favicon@0.5x.png`;
+
+  ztoolkit.Menu.register("item", {
+    tag: "menuitem",
+    id: "zotero-itemmenu-export-bibtex",
+    label: getString("menuitem-export-bibtex"),
+    commandListener: (ev) => {
+      ReferenceExtractionFactory.exportExtractedReferencesToBibTeX();
+    },
+    icon: menuIcon,
+  });
+}
+
+/**
+ * Register menu item for fetching additional metadata
+ */
+function registerMetadataFetchMenuItem() {
+  const menuIcon = `chrome://${addon.data.config.addonRef}/content/icons/favicon@0.5x.png`;
+
+  ztoolkit.Menu.register("item", {
+    tag: "menuitem",
+    id: "zotero-itemmenu-fetch-metadata",
+    label: getString("menuitem-fetch-metadata"),
+    commandListener: (ev) => {
+      ReferenceExtractionFactory.fetchAdditionalMetadataForSelected();
     },
     icon: menuIcon,
   });
