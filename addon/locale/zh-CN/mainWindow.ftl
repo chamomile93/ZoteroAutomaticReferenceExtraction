@@ -1,9 +1,9 @@
 menuitem-extract-references = 提取引用
 extraction-progress-started = 正在提取引用: {$title}
-extraction-progress-fetching = 正在从OpenCitations获取引用...
+extraction-progress-fetching = 正在从引用数据库获取引用...
 extraction-progress-importing = 找到{$count}条引用，正在导入...
 extraction-success = 成功导入{$count}条引用
 extraction-error = 提取引用时出错
 extraction-no-doi = 该项目没有DOI
-extraction-no-references = 未找到该项目的引用
+extraction-no-references = 未找到该项目的引用（已尝试多个数据库）
 extraction-no-selection = 请选择一个或多个项目

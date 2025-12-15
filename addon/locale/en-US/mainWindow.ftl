@@ -1,9 +1,9 @@
 menuitem-extract-references = Extract References
 extraction-progress-started = Extracting references from: {$title}
-extraction-progress-fetching = Fetching references from OpenCitations...
+extraction-progress-fetching = Fetching references from citation databases...
 extraction-progress-importing = Found {$count} references, importing...
 extraction-success = Successfully imported {$count} references
 extraction-error = Error extracting references
 extraction-no-doi = Item does not have a DOI
-extraction-no-references = No references found for this item
+extraction-no-references = No references found for this item (tried multiple databases)
 extraction-no-selection = Please select one or more items

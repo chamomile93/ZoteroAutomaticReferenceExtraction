@@ -135,8 +135,8 @@ export class ReferenceExtractionFactory {
         progress: 30,
       });
 
-      // Fetch references from OpenCitations API
-      const references = await this.fetchReferencesFromOpenCitations(doi);
+      // Fetch references using multiple API strategies
+      const references = await this.fetchReferencesWithFallback(doi);
 
       if (!references || references.length === 0) {
         progressWindow.changeLine({
@@ -203,6 +203,39 @@ export class ReferenceExtractionFactory {
   }
 
   /**
+   * Fetch references using multiple API strategies with fallback
+   */
+  private static async fetchReferencesWithFallback(
+    doi: string,
+  ): Promise<string[]> {
+    // Try multiple APIs in order
+    const apis = [
+      { name: "OpenCitations", fn: this.fetchReferencesFromOpenCitations },
+      { name: "Crossref", fn: this.fetchReferencesFromCrossref },
+      { name: "Semantic Scholar", fn: this.fetchReferencesFromSemanticScholar },
+    ];
+
+    for (const api of apis) {
+      try {
+        ztoolkit.log(`Trying ${api.name} API for DOI: ${doi}`);
+        const references = await api.fn.call(this, doi);
+        if (references && references.length > 0) {
+          ztoolkit.log(
+            `Successfully fetched ${references.length} references from ${api.name}`,
+          );
+          return references;
+        }
+        ztoolkit.log(`No references found from ${api.name}, trying next...`);
+      } catch (error) {
+        ztoolkit.log(`Error with ${api.name}:`, error);
+      }
+    }
+
+    ztoolkit.log("All APIs failed to fetch references");
+    return [];
+  }
+
+  /**
    * Fetch references from OpenCitations API
    */
   private static async fetchReferencesFromOpenCitations(
@@ -253,6 +286,121 @@ export class ReferenceExtractionFactory {
       return citedDOIs;
     } catch (error) {
       ztoolkit.log("Error fetching from OpenCitations:", error);
+      return [];
+    }
+  }
+
+  /**
+   * Fetch references from Crossref API
+   */
+  private static async fetchReferencesFromCrossref(
+    doi: string,
+  ): Promise<string[]> {
+    try {
+      const encodedDOI = encodeURIComponent(doi);
+      const url = `https://api.crossref.org/works/${encodedDOI}`;
+
+      ztoolkit.log(`Fetching from Crossref: ${url}`);
+
+      const response = await Zotero.HTTP.request("GET", url, {
+        responseType: "json",
+        headers: {
+          "User-Agent": "ZoteroAutomaticReferenceExtraction/0.1.0",
+        },
+      });
+
+      if (response.status !== 200) {
+        ztoolkit.log(`Crossref API returned status ${response.status}`);
+        return [];
+      }
+
+      if (!response.responseText) {
+        ztoolkit.log("Empty response from Crossref");
+        return [];
+      }
+
+      let data;
+      try {
+        data = JSON.parse(response.responseText);
+      } catch (parseError) {
+        ztoolkit.log(
+          "Failed to parse JSON response from Crossref:",
+          parseError,
+        );
+        return [];
+      }
+
+      if (!data.message || !Array.isArray(data.message.reference)) {
+        ztoolkit.log("No references found in Crossref response");
+        return [];
+      }
+
+      // Extract DOIs from references
+      const citedDOIs: string[] = data.message.reference
+        .map((ref: any) => ref.DOI)
+        .filter((doi: string) => doi && doi.length > 0);
+
+      ztoolkit.log(`Found ${citedDOIs.length} references from Crossref`);
+      return citedDOIs;
+    } catch (error) {
+      ztoolkit.log("Error fetching from Crossref:", error);
+      return [];
+    }
+  }
+
+  /**
+   * Fetch references from Semantic Scholar API
+   */
+  private static async fetchReferencesFromSemanticScholar(
+    doi: string,
+  ): Promise<string[]> {
+    try {
+      const encodedDOI = encodeURIComponent(doi);
+      const url = `https://api.semanticscholar.org/graph/v1/paper/DOI:${encodedDOI}?fields=references.externalIds`;
+
+      ztoolkit.log(`Fetching from Semantic Scholar: ${url}`);
+
+      const response = await Zotero.HTTP.request("GET", url, {
+        responseType: "json",
+      });
+
+      if (response.status !== 200) {
+        ztoolkit.log(`Semantic Scholar API returned status ${response.status}`);
+        return [];
+      }
+
+      if (!response.responseText) {
+        ztoolkit.log("Empty response from Semantic Scholar");
+        return [];
+      }
+
+      let data;
+      try {
+        data = JSON.parse(response.responseText);
+      } catch (parseError) {
+        ztoolkit.log(
+          "Failed to parse JSON response from Semantic Scholar:",
+          parseError,
+        );
+        return [];
+      }
+
+      if (!data.references || !Array.isArray(data.references)) {
+        ztoolkit.log("No references found in Semantic Scholar response");
+        return [];
+      }
+
+      // Extract DOIs from references
+      const citedDOIs: string[] = data.references
+        .map((ref: any) => ref.externalIds?.DOI)
+        .filter((doi: string) => doi && doi.length > 0);
+
+      ztoolkit.log(
+        `Found ${citedDOIs.length} references from Semantic Scholar`,
+      );
+      return citedDOIs;
+    } catch (error) {
+      ztoolkit.log("Error fetching from Semantic Scholar:", error);
       return [];
     }
   }
