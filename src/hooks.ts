@@ -22,7 +22,7 @@ async function onStartup() {
   BasicExampleFactory.registerPrefs();
 
   BasicExampleFactory.registerNotifier();
-  
+
   // Register reference extraction notifier
   ReferenceExtractionFactory.registerReferenceExtractionNotifier();
 
@@ -79,7 +79,7 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   UIExampleFactory.registerRightClickMenuPopup(win);
 
   UIExampleFactory.registerWindowMenuWithSeparator();
-  
+
   // Register manual reference extraction menu item
   registerManualExtractionMenuItem();
 
@@ -193,7 +193,7 @@ function onDialogEvents(type: string) {
  */
 function registerManualExtractionMenuItem() {
   const menuIcon = `chrome://${addon.data.config.addonRef}/content/icons/favicon@0.5x.png`;
-  
+
   ztoolkit.Menu.register("item", {
     tag: "menuitem",
     id: "zotero-itemmenu-extract-references",

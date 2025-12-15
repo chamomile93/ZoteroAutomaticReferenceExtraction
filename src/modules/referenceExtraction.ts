@@ -57,7 +57,7 @@ export class ReferenceExtractionFactory {
     for (const id of ids) {
       try {
         const item = await Zotero.Items.getAsync(id);
-        
+
         // Only process regular items (not attachments, notes, etc.)
         if (!item || !item.isRegularItem()) {
           continue;
@@ -99,7 +99,7 @@ export class ReferenceExtractionFactory {
           closeTime: -1,
         },
       );
-      
+
       progressWindow
         .createLine({
           text: getString("extraction-progress-started").replace(
@@ -113,7 +113,7 @@ export class ReferenceExtractionFactory {
 
       // Get DOI from the item
       const doi = item.getField("DOI") as string;
-      
+
       if (!doi) {
         progressWindow.changeLine({
           text: getString("extraction-no-doi"),
@@ -121,7 +121,7 @@ export class ReferenceExtractionFactory {
           progress: 100,
         });
         progressWindow.startCloseTimer(3000);
-        
+
         // Remove processing tag
         item.removeTag("ref-extraction-processing");
         await item.saveTx();
@@ -144,7 +144,7 @@ export class ReferenceExtractionFactory {
           progress: 100,
         });
         progressWindow.startCloseTimer(3000);
-        
+
         // Mark as completed even if no references found
         item.removeTag("ref-extraction-processing");
         item.addTag("ref-extraction-completed");
@@ -186,7 +186,7 @@ export class ReferenceExtractionFactory {
       );
     } catch (error) {
       ztoolkit.log("Error extracting references:", error);
-      
+
       // Remove processing tag on error
       item.removeTag("ref-extraction-processing");
       await item.saveTx();
@@ -228,7 +228,7 @@ export class ReferenceExtractionFactory {
       }
 
       const data = JSON.parse(response.responseText);
-      
+
       if (!Array.isArray(data)) {
         ztoolkit.log("Unexpected response format from OpenCitations");
         return [];
@@ -267,14 +267,14 @@ export class ReferenceExtractionFactory {
 
         // Use Zotero's built-in DOI translator to import the item
         ztoolkit.log(`Importing DOI: ${doi}`);
-        
+
         const translate = new Zotero.Translate.Search();
         translate.setIdentifier({ DOI: doi });
 
         const translators = await translate.getTranslators();
         if (translators && translators.length > 0) {
           translate.setTranslator(translators[0]);
-          
+
           const items = await translate.translate({
             libraryID: libraryID,
             collections: undefined,
@@ -314,9 +314,7 @@ export class ReferenceExtractionFactory {
    * Manual extraction for selected items
    */
   static async extractReferencesManually() {
-    const selectedItems = ztoolkit
-      .getGlobal("ZoteroPane")
-      .getSelectedItems();
+    const selectedItems = ztoolkit.getGlobal("ZoteroPane").getSelectedItems();
 
     if (!selectedItems || selectedItems.length === 0) {
       new ztoolkit.ProgressWindow(addon.data.config.addonName)
@@ -334,7 +332,7 @@ export class ReferenceExtractionFactory {
         // Remove any existing tags to force re-extraction
         item.removeTag("ref-extraction-completed");
         await item.saveTx();
-        
+
         await this.extractReferencesFromItem(item);
       }
     }
