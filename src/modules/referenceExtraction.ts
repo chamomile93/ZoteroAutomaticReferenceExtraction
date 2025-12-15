@@ -1,5 +1,8 @@
 import { getString } from "../utils/locale";
 import { getPref } from "../utils/prefs";
+import { OCRExtractionFactory } from "./ocrExtraction";
+import { ExportUtils } from "./exportUtils";
+import { USER_AGENT, API_RATE_LIMIT_DELAY_MS } from "../utils/constants";
 
 /**
  * Reference Extraction Factory
@@ -135,8 +138,24 @@ export class ReferenceExtractionFactory {
         progress: 30,
       });
 
-      // Fetch references from OpenCitations API
-      const references = await this.fetchReferencesFromOpenCitations(doi);
+      // Fetch references using multiple API strategies
+      let references = await this.fetchReferencesWithFallback(doi);
+
+      // If no references found via API, try OCR extraction from PDF
+      if ((!references || references.length === 0) && getPref("ocrEnabled")) {
+        ztoolkit.log("Trying OCR extraction as fallback");
+        progressWindow.changeLine({
+          text: getString("extraction-progress-ocr"),
+          progress: 40,
+        });
+
+        const ocrReferences =
+          await OCRExtractionFactory.extractReferencesFromPDF(item);
+        if (ocrReferences && ocrReferences.length > 0) {
+          references = ocrReferences;
+          ztoolkit.log(`Found ${references.length} references via OCR`);
+        }
+      }
 
       if (!references || references.length === 0) {
         progressWindow.changeLine({
@@ -203,6 +222,39 @@ export class ReferenceExtractionFactory {
   }
 
   /**
+   * Fetch references using multiple API strategies with fallback
+   */
+  private static async fetchReferencesWithFallback(
+    doi: string,
+  ): Promise<string[]> {
+    // Try multiple APIs in order
+    const apis = [
+      { name: "OpenCitations", fn: this.fetchReferencesFromOpenCitations },
+      { name: "Crossref", fn: this.fetchReferencesFromCrossref },
+      { name: "Semantic Scholar", fn: this.fetchReferencesFromSemanticScholar },
+    ];
+
+    for (const api of apis) {
+      try {
+        ztoolkit.log(`Trying ${api.name} API for DOI: ${doi}`);
+        const references = await api.fn.call(this, doi);
+        if (references && references.length > 0) {
+          ztoolkit.log(
+            `Successfully fetched ${references.length} references from ${api.name}`,
+          );
+          return references;
+        }
+        ztoolkit.log(`No references found from ${api.name}, trying next...`);
+      } catch (error) {
+        ztoolkit.log(`Error with ${api.name}:`, error);
+      }
+    }
+
+    ztoolkit.log("All APIs failed to fetch references");
+    return [];
+  }
+
+  /**
    * Fetch references from OpenCitations API
    */
   private static async fetchReferencesFromOpenCitations(
@@ -253,6 +305,121 @@ export class ReferenceExtractionFactory {
       return citedDOIs;
     } catch (error) {
       ztoolkit.log("Error fetching from OpenCitations:", error);
+      return [];
+    }
+  }
+
+  /**
+   * Fetch references from Crossref API
+   */
+  private static async fetchReferencesFromCrossref(
+    doi: string,
+  ): Promise<string[]> {
+    try {
+      const encodedDOI = encodeURIComponent(doi);
+      const url = `https://api.crossref.org/works/${encodedDOI}`;
+
+      ztoolkit.log(`Fetching from Crossref: ${url}`);
+
+      const response = await Zotero.HTTP.request("GET", url, {
+        responseType: "json",
+        headers: {
+          "User-Agent": USER_AGENT,
+        },
+      });
+
+      if (response.status !== 200) {
+        ztoolkit.log(`Crossref API returned status ${response.status}`);
+        return [];
+      }
+
+      if (!response.responseText) {
+        ztoolkit.log("Empty response from Crossref");
+        return [];
+      }
+
+      let data;
+      try {
+        data = JSON.parse(response.responseText);
+      } catch (parseError) {
+        ztoolkit.log(
+          "Failed to parse JSON response from Crossref:",
+          parseError,
+        );
+        return [];
+      }
+
+      if (!data.message || !Array.isArray(data.message.reference)) {
+        ztoolkit.log("No references found in Crossref response");
+        return [];
+      }
+
+      // Extract DOIs from references
+      const citedDOIs: string[] = data.message.reference
+        .map((ref: any) => ref.DOI)
+        .filter((doi: string) => doi);
+
+      ztoolkit.log(`Found ${citedDOIs.length} references from Crossref`);
+      return citedDOIs;
+    } catch (error) {
+      ztoolkit.log("Error fetching from Crossref:", error);
+      return [];
+    }
+  }
+
+  /**
+   * Fetch references from Semantic Scholar API
+   */
+  private static async fetchReferencesFromSemanticScholar(
+    doi: string,
+  ): Promise<string[]> {
+    try {
+      const encodedDOI = encodeURIComponent(doi);
+      const url = `https://api.semanticscholar.org/graph/v1/paper/DOI:${encodedDOI}?fields=references.externalIds`;
+
+      ztoolkit.log(`Fetching from Semantic Scholar: ${url}`);
+
+      const response = await Zotero.HTTP.request("GET", url, {
+        responseType: "json",
+      });
+
+      if (response.status !== 200) {
+        ztoolkit.log(`Semantic Scholar API returned status ${response.status}`);
+        return [];
+      }
+
+      if (!response.responseText) {
+        ztoolkit.log("Empty response from Semantic Scholar");
+        return [];
+      }
+
+      let data;
+      try {
+        data = JSON.parse(response.responseText);
+      } catch (parseError) {
+        ztoolkit.log(
+          "Failed to parse JSON response from Semantic Scholar:",
+          parseError,
+        );
+        return [];
+      }
+
+      if (!data.references || !Array.isArray(data.references)) {
+        ztoolkit.log("No references found in Semantic Scholar response");
+        return [];
+      }
+
+      // Extract DOIs from references
+      const citedDOIs: string[] = data.references
+        .map((ref: any) => ref.externalIds?.DOI)
+        .filter((doi: string) => doi);
+
+      ztoolkit.log(
+        `Found ${citedDOIs.length} references from Semantic Scholar`,
+      );
+      return citedDOIs;
+    } catch (error) {
+      ztoolkit.log("Error fetching from Semantic Scholar:", error);
       return [];
     }
   }
@@ -365,6 +532,219 @@ export class ReferenceExtractionFactory {
 
         await this.extractReferencesFromItem(item);
       }
+    }
+  }
+
+  /**
+   * Export selected items with auto-extracted-reference tag to BibTeX
+   */
+  static async exportExtractedReferencesToBibTeX() {
+    try {
+      const zoteroPane = ztoolkit.getGlobal("ZoteroPane");
+      if (!zoteroPane) {
+        ztoolkit.log("ZoteroPane is not available");
+        return;
+      }
+
+      const selectedItems = zoteroPane.getSelectedItems();
+      if (!selectedItems || selectedItems.length === 0) {
+        new ztoolkit.ProgressWindow(addon.data.config.addonName)
+          .createLine({
+            text: getString("export-no-selection"),
+            type: "warning",
+            progress: 100,
+          })
+          .show();
+        return;
+      }
+
+      // Filter items with auto-extracted-reference tag
+      const extractedReferences = selectedItems.filter((item) =>
+        item.hasTag("auto-extracted-reference"),
+      );
+
+      if (extractedReferences.length === 0) {
+        new ztoolkit.ProgressWindow(addon.data.config.addonName)
+          .createLine({
+            text: getString("export-no-extracted"),
+            type: "warning",
+            progress: 100,
+          })
+          .show();
+        return;
+      }
+
+      // Show file picker for output location
+      const fp = new ztoolkit.FilePicker(
+        "Save BibTeX File",
+        "save",
+        [["BibTeX Files (*.bib)", "*.bib"]],
+        "extracted-references.bib",
+      );
+      const outputPath = await fp.open();
+
+      if (!outputPath) {
+        return; // User cancelled
+      }
+
+      const progressWindow = new ztoolkit.ProgressWindow(
+        addon.data.config.addonName,
+        {
+          closeOnClick: false,
+          closeTime: -1,
+        },
+      );
+
+      progressWindow
+        .createLine({
+          text: getString("export-progress").replace(
+            "{count}",
+            String(extractedReferences.length),
+          ),
+          type: "default",
+          progress: 0,
+        })
+        .show();
+
+      const success = await ExportUtils.createBibTeXFile(
+        extractedReferences,
+        outputPath,
+      );
+
+      if (success) {
+        progressWindow.changeLine({
+          text: getString("export-success").replace(
+            "{count}",
+            String(extractedReferences.length),
+          ),
+          type: "success",
+          progress: 100,
+        });
+      } else {
+        progressWindow.changeLine({
+          text: getString("export-error"),
+          type: "error",
+          progress: 100,
+        });
+      }
+
+      progressWindow.startCloseTimer(3000);
+    } catch (error) {
+      ztoolkit.log("Error exporting to BibTeX:", error);
+      new ztoolkit.ProgressWindow(addon.data.config.addonName)
+        .createLine({
+          text: getString("export-error"),
+          type: "error",
+          progress: 100,
+        })
+        .show();
+    }
+  }
+
+  /**
+   * Fetch additional metadata for selected items
+   */
+  static async fetchAdditionalMetadataForSelected() {
+    try {
+      const zoteroPane = ztoolkit.getGlobal("ZoteroPane");
+      if (!zoteroPane) {
+        ztoolkit.log("ZoteroPane is not available");
+        return;
+      }
+
+      const selectedItems = zoteroPane.getSelectedItems();
+      if (!selectedItems || selectedItems.length === 0) {
+        new ztoolkit.ProgressWindow(addon.data.config.addonName)
+          .createLine({
+            text: getString("metadata-no-selection"),
+            type: "warning",
+            progress: 100,
+          })
+          .show();
+        return;
+      }
+
+      const progressWindow = new ztoolkit.ProgressWindow(
+        addon.data.config.addonName,
+        {
+          closeOnClick: false,
+          closeTime: -1,
+        },
+      );
+
+      progressWindow
+        .createLine({
+          text: getString("metadata-progress").replace(
+            "{count}",
+            String(selectedItems.length),
+          ),
+          type: "default",
+          progress: 0,
+        })
+        .show();
+
+      let successCount = 0;
+      for (let i = 0; i < selectedItems.length; i++) {
+        const item = selectedItems[i];
+        if (!item.isRegularItem()) continue;
+
+        progressWindow.changeLine({
+          text: getString("metadata-progress-item")
+            .replace("{current}", String(i + 1))
+            .replace("{total}", String(selectedItems.length)),
+          progress: Math.round(((i + 1) / selectedItems.length) * 100),
+        });
+
+        const metadata =
+          await OCRExtractionFactory.fetchAdditionalMetadata(item);
+
+        // Update item with metadata
+        if (metadata.abstract && !item.getField("abstractNote")) {
+          item.setField("abstractNote", metadata.abstract);
+        }
+
+        // Add metadata as notes
+        if (metadata.citationCount !== undefined) {
+          const note = `Citation Count: ${metadata.citationCount}`;
+          const existingNotes = item.getNotes();
+          const hasNote = existingNotes.some((noteID) => {
+            const noteItem = Zotero.Items.get(noteID);
+            return noteItem.getNote().includes("Citation Count:");
+          });
+          if (!hasNote) {
+            const newNote = new Zotero.Item("note");
+            newNote.setNote(note);
+            newNote.parentID = item.id;
+            await newNote.saveTx();
+          }
+        }
+
+        if (Object.keys(metadata).length > 0) {
+          await item.saveTx();
+          successCount++;
+        }
+
+        await Zotero.Promise.delay(API_RATE_LIMIT_DELAY_MS); // Rate limiting
+      }
+
+      progressWindow.changeLine({
+        text: getString("metadata-success").replace(
+          "{count}",
+          String(successCount),
+        ),
+        type: "success",
+        progress: 100,
+      });
+      progressWindow.startCloseTimer(3000);
+    } catch (error) {
+      ztoolkit.log("Error fetching metadata:", error);
+      new ztoolkit.ProgressWindow(addon.data.config.addonName)
+        .createLine({
+          text: getString("metadata-error"),
+          type: "error",
+          progress: 100,
+        })
+        .show();
     }
   }
 }

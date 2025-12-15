@@ -8,18 +8,38 @@ A Zotero plugin that automatically extracts and imports references from articles
 ## Features
 
 - **Automatic Extraction**: When you add a new article to your Zotero library, the plugin automatically extracts all references cited by that article
+- **Multiple Data Sources**: Tries multiple citation databases (OpenCitations, Crossref, Semantic Scholar) for maximum coverage
+- **OCR Fallback** (Experimental): Extracts references from PDF text when API methods fail
 - **Manual Extraction**: Extract references on-demand via right-click context menu
+- **BibTeX Export**: Export extracted references to BibTeX format
+- **Additional Metadata**: Fetch abstracts and citation counts for items
 - **Smart Duplicate Detection**: Prevents importing references that already exist in your library
 - **Progress Tracking**: Real-time notifications showing extraction progress
-- **Configurable**: Enable or disable automatic extraction in preferences
+- **Configurable**: Enable or disable automatic extraction and OCR in preferences
 
 ## How It Works
 
-1. When you add an article with a DOI to your Zotero library
-2. The plugin queries the [OpenCitations API](https://opencitations.net/) to fetch all references cited by that article
-3. Each reference is imported into your library using Zotero's built-in DOI translator
-4. Extracted references are tagged with `auto-extracted-reference` for easy identification
-5. The source article is tagged with `ref-extraction-completed` to avoid duplicate processing
+### Reference Extraction Strategies
+
+The plugin uses a multi-tier approach to extract references:
+
+1. **API-based Extraction** (Primary)
+   - Queries multiple citation databases in order:
+     - [OpenCitations](https://opencitations.net/) (tried first)
+     - [Crossref API](https://www.crossref.org/) (fallback)
+     - [Semantic Scholar API](https://www.semanticscholar.org/) (fallback)
+   - Uses the DOI of your article to fetch all cited references
+
+2. **OCR-based Extraction** (Fallback, Experimental)
+   - If API methods fail and OCR is enabled
+   - Extracts text from PDF attachments using Zotero's fulltext indexing
+   - Parses the References section to identify DOIs
+   - Useful for recent papers or those not yet in citation databases
+
+3. **Import and Organization**
+   - Each reference is imported into your library using Zotero's built-in DOI translator
+   - Extracted references are tagged with `auto-extracted-reference` for easy identification
+   - The source article is tagged with `ref-extraction-completed` to avoid duplicate processing
 
 ## Installation
 
@@ -50,15 +70,35 @@ To extract references from existing items:
 2. Right-click and choose "Extract References"
 3. The plugin will extract references from all selected items
 
+### BibTeX Export
+
+To export extracted references to BibTeX format:
+
+1. Select one or more items in your library
+2. Right-click and choose "Export to BibTeX"
+3. Choose a location to save the `.bib` file
+4. Only items with the `auto-extracted-reference` tag will be included
+
+### Fetch Additional Metadata
+
+To enrich your items with additional metadata (abstracts, citation counts):
+
+1. Select one or more items in your library
+2. Right-click and choose "Fetch Additional Metadata"
+3. The plugin will fetch and add:
+   - Abstract (if missing)
+   - Citation count (as a note)
+   - Reference count (as a note)
+
 ## Requirements
 
 - Articles must have a DOI for reference extraction to work
-- Internet connection required to query the OpenCitations API
+- Internet connection required to query citation databases
 
 ## Limitations
 
 - Only works with articles that have DOIs
-- Reference availability depends on OpenCitations database coverage
+- Reference availability depends on database coverage (the plugin tries multiple sources)
 - Some references may not have DOIs and cannot be imported automatically
 
 ## Development
