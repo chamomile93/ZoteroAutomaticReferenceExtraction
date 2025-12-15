@@ -16,7 +16,10 @@ A Zotero plugin that automatically extracts and imports references from articles
 ## How It Works
 
 1. When you add an article with a DOI to your Zotero library
-2. The plugin queries the [OpenCitations API](https://opencitations.net/) to fetch all references cited by that article
+2. The plugin queries multiple citation databases to fetch all references cited by that article:
+   - [OpenCitations](https://opencitations.net/) (primary)
+   - [Crossref API](https://www.crossref.org/) (fallback)
+   - [Semantic Scholar API](https://www.semanticscholar.org/) (fallback)
 3. Each reference is imported into your library using Zotero's built-in DOI translator
 4. Extracted references are tagged with `auto-extracted-reference` for easy identification
 5. The source article is tagged with `ref-extraction-completed` to avoid duplicate processing
@@ -53,12 +56,12 @@ To extract references from existing items:
 ## Requirements
 
 - Articles must have a DOI for reference extraction to work
-- Internet connection required to query the OpenCitations API
+- Internet connection required to query citation databases
 
 ## Limitations
 
 - Only works with articles that have DOIs
-- Reference availability depends on OpenCitations database coverage
+- Reference availability depends on database coverage (the plugin tries multiple sources)
 - Some references may not have DOIs and cannot be imported automatically
 
 ## Development
