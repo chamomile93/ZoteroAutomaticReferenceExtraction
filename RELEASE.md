@@ -4,11 +4,13 @@ This document explains how to create releases for the Zotero Automatic Reference
 
 ## Prerequisites
 
-- Ensure all changes are committed and pushed
-- Run tests: `npm test`
-- Run linting: `npm run lint:check`
-- Build the plugin: `npm run build`
-- Verify the build succeeds without errors
+Before creating a release, ensure:
+
+- All changes are committed and pushed to the repository
+- Tests pass successfully: `npm test`
+- Linting passes without errors: `npm run lint:check`
+- Build completes successfully: `npm run build`
+- No security vulnerabilities: `npm audit` (should show 0 vulnerabilities)
 
 ## Creating a Release
 
@@ -35,13 +37,13 @@ The release process is automated via GitHub Actions. To create a release:
 
 ## Release Workflow Details
 
-The release workflow (`.github/workflows/release.yml`):
+The release workflow is configured in `.github/workflows/release.yml` and:
 
-- Triggers on tags matching `v**` pattern
+- Triggers automatically on tags matching the `v**` pattern (e.g., v0.1.0, v1.0.0)
 - Uses the reusable workflow from `zotero-plugin-dev/workflows`
-- Runs `npm run build` to build the plugin
-- Runs `npm run release` to prepare release artifacts
-- Creates a GitHub release with the built XPI file
+- Executes `npm run build` to build the plugin
+- Executes `npm run release` to prepare release artifacts
+- Automatically creates a GitHub release with the built XPI file attached
 
 ## Release Artifacts
 
