@@ -2,6 +2,13 @@ import { getString } from "../utils/locale";
 import { getPref } from "../utils/prefs";
 import { OCRExtractionFactory } from "./ocrExtraction";
 import { ExportUtils } from "./exportUtils";
+import pkg from "../../package.json";
+
+// Configuration constants for API requests
+const USER_AGENT = `ZoteroAutomaticReferenceExtraction/${pkg.version}`;
+
+// Configuration constants for rate limiting
+const API_RATE_LIMIT_DELAY_MS = 500; // Delay between API calls to respect rate limits
 
 /**
  * Reference Extraction Factory
@@ -323,7 +330,7 @@ export class ReferenceExtractionFactory {
       const response = await Zotero.HTTP.request("GET", url, {
         responseType: "json",
         headers: {
-          "User-Agent": "ZoteroAutomaticReferenceExtraction/0.1.0",
+          "User-Agent": USER_AGENT,
         },
       });
 
@@ -356,7 +363,7 @@ export class ReferenceExtractionFactory {
       // Extract DOIs from references
       const citedDOIs: string[] = data.message.reference
         .map((ref: any) => ref.DOI)
-        .filter((doi: string) => doi && doi.length > 0);
+        .filter((doi: string) => doi);
 
       ztoolkit.log(`Found ${citedDOIs.length} references from Crossref`);
       return citedDOIs;
@@ -411,7 +418,7 @@ export class ReferenceExtractionFactory {
       // Extract DOIs from references
       const citedDOIs: string[] = data.references
         .map((ref: any) => ref.externalIds?.DOI)
-        .filter((doi: string) => doi && doi.length > 0);
+        .filter((doi: string) => doi);
 
       ztoolkit.log(
         `Found ${citedDOIs.length} references from Semantic Scholar`,
@@ -723,7 +730,7 @@ export class ReferenceExtractionFactory {
           successCount++;
         }
 
-        await Zotero.Promise.delay(500); // Rate limiting
+        await Zotero.Promise.delay(API_RATE_LIMIT_DELAY_MS); // Rate limiting
       }
 
       progressWindow.changeLine({

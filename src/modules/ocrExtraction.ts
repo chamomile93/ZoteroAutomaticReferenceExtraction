@@ -1,4 +1,18 @@
 import { getString } from "../utils/locale";
+import pkg from "../../package.json";
+
+// Type definition for Zotero Fulltext API responses
+type FulltextContent = { content: string } | null;
+
+// Configuration constants for PDF indexing
+const PDF_INDEXING_MAX_ATTEMPTS = 10;
+const PDF_INDEXING_POLL_DELAY_MS = 1000;
+
+// Configuration constants for reference parsing
+const MIN_REFERENCE_LENGTH = 20; // Minimum character length to consider a text block as a reference
+
+// User-Agent for API requests
+const USER_AGENT = `ZoteroAutomaticReferenceExtraction/${pkg.version}`;
 
 /**
  * OCR-based Reference Extraction
@@ -64,7 +78,6 @@ export class OCRExtractionFactory {
       if (indexedState === Zotero.Fulltext.INDEX_STATE_INDEXED) {
         // Use the internal Fulltext API
         // Note: Using type assertion as Zotero.Fulltext.getItemContent is not fully typed
-        type FulltextContent = { content: string } | null;
         const content = (await (Zotero.Fulltext as any).getItemContent(
           attachment.libraryID,
           attachment.key,
@@ -80,10 +93,9 @@ export class OCRExtractionFactory {
       );
       await Zotero.Fulltext.indexItems([attachment.id]);
 
-      // Poll for indexing completion (max 10 seconds)
-      const maxAttempts = 10;
-      for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        await Zotero.Promise.delay(1000);
+      // Poll for indexing completion
+      for (let attempt = 0; attempt < PDF_INDEXING_MAX_ATTEMPTS; attempt++) {
+        await Zotero.Promise.delay(PDF_INDEXING_POLL_DELAY_MS);
         const newState = await Zotero.Fulltext.getIndexedState(attachment);
         if (newState === Zotero.Fulltext.INDEX_STATE_INDEXED) {
           break;
@@ -91,7 +103,6 @@ export class OCRExtractionFactory {
       }
 
       // Try to get content again
-      type FulltextContent = { content: string } | null;
       const content = (await (Zotero.Fulltext as any).getItemContent(
         attachment.libraryID,
         attachment.key,
@@ -186,7 +197,7 @@ export class OCRExtractionFactory {
       // Fallback: split on double newlines
       references = text
         .split(/\n\s*\n/)
-        .filter((ref) => ref.trim().length > 20);
+        .filter((ref) => ref.trim().length > MIN_REFERENCE_LENGTH);
     }
 
     return references;
@@ -269,7 +280,7 @@ export class OCRExtractionFactory {
         const response = await Zotero.HTTP.request("GET", url, {
           responseType: "json",
           headers: {
-            "User-Agent": "ZoteroAutomaticReferenceExtraction/0.1.0",
+            "User-Agent": USER_AGENT,
           },
         });
 
