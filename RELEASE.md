@@ -39,7 +39,7 @@ The release process is automated via GitHub Actions. To create a release:
 
 The release workflow is configured in `.github/workflows/release.yml` and:
 
-- Triggers automatically on tags matching the `v**` pattern (e.g., v0.1.0, v1.0.0)
+- Triggers automatically on version tags starting with `v` (e.g., v0.1.0, v1.0.0)
 - Uses the reusable workflow from `zotero-plugin-dev/workflows`
 - Executes `npm run build` to build the plugin
 - Executes `npm run release` to prepare release artifacts
@@ -49,7 +49,7 @@ The release workflow is configured in `.github/workflows/release.yml` and:
 
 Each release includes:
 
-- **XPI file**: `automatic-reference-extraction.xpi` - The installable plugin file
+- **XPI file**: The installable plugin package (filename based on package name)
 - **update.json**: Update manifest for stable releases
 - **update-beta.json**: Update manifest for beta releases
 
