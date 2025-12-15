@@ -8,6 +8,7 @@ import {
 import { getString, initLocale } from "./utils/locale";
 import { registerPrefsScripts } from "./modules/preferenceScript";
 import { createZToolkit } from "./utils/ztoolkit";
+import { ReferenceExtractionFactory } from "./modules/referenceExtraction";
 
 async function onStartup() {
   await Promise.all([
@@ -21,6 +22,9 @@ async function onStartup() {
   BasicExampleFactory.registerPrefs();
 
   BasicExampleFactory.registerNotifier();
+
+  // Register reference extraction notifier
+  ReferenceExtractionFactory.registerReferenceExtractionNotifier();
 
   KeyExampleFactory.registerShortcuts();
 
@@ -75,6 +79,9 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   UIExampleFactory.registerRightClickMenuPopup(win);
 
   UIExampleFactory.registerWindowMenuWithSeparator();
+
+  // Register manual reference extraction menu item
+  registerManualExtractionMenuItem();
 
   PromptExampleFactory.registerNormalCommandExample();
 
@@ -179,6 +186,23 @@ function onDialogEvents(type: string) {
     default:
       break;
   }
+}
+
+/**
+ * Register menu item for manual reference extraction
+ */
+function registerManualExtractionMenuItem() {
+  const menuIcon = `chrome://${addon.data.config.addonRef}/content/icons/favicon@0.5x.png`;
+
+  ztoolkit.Menu.register("item", {
+    tag: "menuitem",
+    id: "zotero-itemmenu-extract-references",
+    label: getString("menuitem-extract-references"),
+    commandListener: (ev) => {
+      ReferenceExtractionFactory.extractReferencesManually();
+    },
+    icon: menuIcon,
+  });
 }
 
 // Add your hooks here. For element click, etc.

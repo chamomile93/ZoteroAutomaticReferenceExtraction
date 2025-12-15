@@ -9,3 +9,13 @@ item-section-example2-sidenav-tooltip =
 item-section-example2-button-tooltip =
     .tooltiptext = Unregister this section
 item-info-row-example-label = Example Row
+
+menuitem-extract-references = Extract References
+extraction-progress-started = Extracting references from: {$title}
+extraction-progress-fetching = Fetching references from OpenCitations...
+extraction-progress-importing = Found {$count} references, importing...
+extraction-success = Successfully imported {$count} references
+extraction-error = Error extracting references
+extraction-no-doi = Item does not have a DOI
+extraction-no-references = No references found for this item
+extraction-no-selection = Please select one or more items
