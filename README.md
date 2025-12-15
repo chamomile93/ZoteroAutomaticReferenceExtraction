@@ -23,11 +23,15 @@ A Zotero plugin that automatically extracts and imports references from articles
 
 ## Installation
 
+> **Note**: The first release is in progress. Once published, installation instructions will work as described below.
+
 1. Download the latest `.xpi` file from the [Releases](../../releases) page
 2. In Zotero, go to Tools → Add-ons
 3. Click the gear icon → Install Add-on From File
 4. Select the downloaded `.xpi` file
 5. Restart Zotero
+
+For maintainers: See [RELEASE.md](RELEASE.md) for instructions on creating releases.
 
 ## Usage
 
