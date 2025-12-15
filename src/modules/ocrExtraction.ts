@@ -259,6 +259,9 @@ export class OCRExtractionFactory {
 
       const response = await Zotero.HTTP.request("GET", url, {
         responseType: "json",
+        headers: {
+          "User-Agent": USER_AGENT,
+        },
       });
 
       if (response.status === 200 && response.responseText) {
